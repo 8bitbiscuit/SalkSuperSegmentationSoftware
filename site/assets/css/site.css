@@ -83,6 +83,8 @@ fieldset { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
 legend { font-weight: 600; padding: 0; margin: 0 0 6px; }
 label.check { display: flex; gap: 8px; align-items: baseline; font-weight: 400; margin: 4px 0; overflow-wrap: anywhere; }
 label.check input { accent-color: var(--accent); }
+.stack { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: center; justify-content: space-between; }
+.stack select { width: auto; padding: 4px 8px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 button, .button {

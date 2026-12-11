@@ -41,6 +41,9 @@ from qtpy.QtWidgets import QApplication
 # ":", each with one * for the z-plane number. The cloud desktops set it from
 # the images picked on the website.
 IMAGES = os.environ.get("IMAGES", "images/mosaic_PVARB_z*.tif")
+# a napari colour map per IMAGES glob, also ":"-separated, "+" for a space
+# ("I+Blue"); the website sets it. An empty one leaves it to COLORMAPS.
+PICKED_COLORMAPS = os.environ.get("COLORMAPS", "").replace("+", " ").split(":")
 # the first layer is grey; any more are added on top of it in colour
 COLORMAPS = ["gray", "green", "magenta", "cyan", "yellow", "red", "blue"]
 
@@ -156,6 +159,12 @@ def _copy_labels(path, masks):
             masks[z].ravel()[where] = labels
 
 
+def colormap_for(i):
+    """Layer i's colour map: the one picked for it, else COLORMAPS' turn."""
+    picked = PICKED_COLORMAPS[i] if i < len(PICKED_COLORMAPS) else ""
+    return picked or COLORMAPS[i % len(COLORMAPS)]
+
+
 def add_layers(viewer, resume=None):
     images = [load_stack(pattern) for pattern in IMAGE_GLOBS]
     shape = images[0].shape
@@ -170,7 +179,7 @@ def add_layers(viewer, resume=None):
         # cache=False holds the one-slice-at-a-time line: napari otherwise keeps
         # dask slices in a global cache sized at a quarter of total memory.
         viewer.add_image(image, name=layer_name(pattern),  # mosaic_DAPI, DAPI_decon, ...
-                         colormap=COLORMAPS[i % len(COLORMAPS)],
+                         colormap=colormap_for(i),
                          blending="additive" if i else "translucent",
                          multiscale=False, cache=False,
                          contrast_limits=contrast_from(image[len(image) // 2]))

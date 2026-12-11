@@ -8,7 +8,7 @@ import {
   hmacToken, hostnameFor, masksPrefix, newSessionId, parseMasksName, tunnelName, userData, usernameOf,
 } from './session.ts';
 import { missingSettings, setupPage, withSettings } from './settings.ts';
-import { browse, chosenStacks, openable } from './sources.ts';
+import { browse, chosenColormaps, chosenStacks, openable } from './sources.ts';
 import { cloudflareTunnels, quickTunnels } from './tunnel.ts';
 
 // The DCV session every desktop runs; the web client's URL fragment names it.
@@ -168,9 +168,10 @@ async function startSession(req: Request, env: Env, b: Backend, user: User) {
   if (env.BACKEND !== 'mock' && env.DESKTOP_HOSTNAME && !env.CF_API_TOKEN) {
     throw new HttpError(503, "Desktops can't start: DESKTOP_HOSTNAME is set, so the site also needs CF_API_TOKEN (README, desktops step).");
   }
-  const body = await req.json().catch(() => null) as { region?: unknown; stacks?: unknown; resume_key?: unknown } | null;
+  const body = await req.json().catch(() => null) as { region?: unknown; stacks?: unknown; colormaps?: unknown; resume_key?: unknown } | null;
   const opened = await openable(env, b.cloud, body?.region);
   const stacks = chosenStacks(opened, body?.stacks);
+  const colormaps = chosenColormaps(opened, stacks, body?.colormaps);
   const region = opened.region;
   const email = user.email;
 
@@ -223,6 +224,7 @@ async function startSession(req: Request, env: Env, b: Backend, user: User) {
           IMAGES_DIR: opened.images,
           CHANNELS: stacks.join(':'),   // start-napari.sh opens one layer per stack
           CHANNEL: stacks[0],           // what desktops built before CHANNELS open
+          COLORMAPS: colormaps,         // open_project.py colours each layer with its own
           SITE_URL: new URL(req.url).origin,
           AWS_REGION: env.AWS_REGION ?? '',
           // The desktop reaches the bucket as this user too (AssumeRoleWithWebIdentity).

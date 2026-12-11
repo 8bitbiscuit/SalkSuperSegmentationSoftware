@@ -41,6 +41,7 @@ DRIVER = textwrap.dedent("""
             if how != "untouched":
                 viewer.layers["masks"].data[1, 10:20, 10:20] = 7
             print("layers", [layer.name for layer in viewer.layers], flush=True)
+            print("colormaps", [layer.colormap.name for layer in viewer.layers[:-1]], flush=True)
             print("ready", flush=True)
             if how in ("close", "untouched"):
                 viewer.close()
@@ -62,10 +63,12 @@ def region(tmp_path):
     return tmp_path
 
 
-def start(region, how, *args, images=None):
+def start(region, how, *args, images=None, colormaps=None):
     env = {**os.environ, "USER": "tester"}
     if images:
         env["IMAGES"] = images
+    if colormaps is not None:
+        env["COLORMAPS"] = colormaps
     return subprocess.Popen(
         [sys.executable, "-c", DRIVER, str(SCRIPT_DIR), how, str(region), *args],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
@@ -152,8 +155,10 @@ def test_each_stack_picked_opens_as_a_layer(tmp_path):
     for z in range(3):
         tifffile.imwrite(tmp_path / f"images/mosaic_DAPI_z{z}.tif", np.full((64, 64), 7, np.uint16))
         tifffile.imwrite(tmp_path / f"images/mosaic_DAPI_z{z}.decon.tif", np.full((64, 64), 0.5, np.float32))
-    out = finish(start(tmp_path, "close", images="images/mosaic_DAPI_z*.tif:images/mosaic_DAPI_z*.decon.tif"))
+    out = finish(start(tmp_path, "close", images="images/mosaic_DAPI_z*.tif:images/mosaic_DAPI_z*.decon.tif",
+                       colormaps="I+Blue:"))  # picked on the website; the second left on auto
     assert "layers ['mosaic_DAPI', 'mosaic_DAPI.decon', 'masks']" in out
+    assert "colormaps ['I Blue', 'green']" in out
     assert "annotating (3, 64, 64) uint16" in out  # not six planes: the decon files are their own stack
     assert "annotating (3, 64, 64) float32" in out
     assert_painted(saved_masks(tmp_path))

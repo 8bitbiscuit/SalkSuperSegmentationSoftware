@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cloud, Env } from '../src/env.ts';
 import worker from '../src/index.ts';
-import { browse, chosenStacks, openable, stacks, type Region } from '../src/sources.ts';
+import { browse, chosenColormaps, chosenStacks, COLORMAPS, openable, stacks, type Region } from '../src/sources.ts';
 import { fakeD1 } from './d1.ts';
 
 const env = { BUCKET: 'data', DATA_PREFIX: '', CHANNEL: 'DAPI_decon' } as Env;
@@ -86,7 +86,7 @@ test('spatial_data goes experiment, then region in out/, then the images to pick
   assert.deepEqual(await browse(env, cloud, 'spatial_data/202507181027_BICAN-4x1-A10-Q-02_VMSC31910/out'),
     { label: 'Region', folders: [{ name: 'region_UCI-5224', path: REGION }] });
   assert.deepEqual(await browse(env, cloud, REGION), {
-    region: REGION, images: 'images', pick: true,
+    region: REGION, images: 'images', pick: true, colormaps: COLORMAPS,
     stacks: [
       { name: 'mosaic_DAPI', planes: 1, bytes: 11e9 },
       { name: 'mosaic_DAPI.decon', planes: 1, bytes: 22e9 },
@@ -127,6 +127,17 @@ test('only a region opens, and a spatial_data region opens what was picked from 
   assert.deepEqual(chosenStacks(field as Region, ['mosaic_GFAP']), ['DAPI_decon']);
 });
 
+test('each opened stack carries its colour map to the desktop', async () => {
+  const region = await openable(env, cloud, REGION);
+  const open = ['mosaic_DAPI', 'mosaic_GFAP'];
+  assert.equal(chosenColormaps(region, open, { mosaic_DAPI: 'I Blue', mosaic_GFAP: 'green', mosaic_PolyT: 'red' }), 'I+Blue:green');
+  assert.equal(chosenColormaps(region, open, { mosaic_GFAP: '' }), ':');   // auto: the desktop's grey, then colours
+  assert.equal(chosenColormaps(region, open, undefined), ':');             // a page from before colour maps
+  assert.throws(() => chosenColormaps(region, open, { mosaic_DAPI: 'gray;reboot' }), { status: 400, message: /no colour map called gray;reboot/ });
+  const field = await openable(env, cloud, `${SPIDA}/CBDN/region_UWA-7648/fov_07`);
+  assert.equal(chosenColormaps(field, ['DAPI_decon'], { DAPI_decon: 'red' }), '');   // spida_dev has no choice
+});
+
 test('the session page\'s calls, against the pretend cloud', async () => {
   const dev = { BACKEND: 'mock', DB: fakeD1() } as Env;
   const call = async (path: string, init?: RequestInit) => {
@@ -144,7 +155,8 @@ test('the session page\'s calls, against the pretend cloud', async () => {
 
   assert.equal((await start({ region, stacks: [] })).status, 400);
   assert.equal((await start({ region: 'spatial_data', stacks: ['mosaic_DAPI'] })).status, 400);
-  const started = await start({ region, stacks: ['mosaic_GFAP', 'mosaic_DAPI.decon'], resume_key: null });
+  assert.equal((await start({ region, stacks: ['mosaic_GFAP'], colormaps: { mosaic_GFAP: 'nope' } })).status, 400);
+  const started = await start({ region, stacks: ['mosaic_GFAP', 'mosaic_DAPI.decon'], colormaps: { mosaic_GFAP: 'bop orange' }, resume_key: null });
   assert.equal(started.status, 202, JSON.stringify(started.body));
   assert.equal(started.body.session.region, region);
 });

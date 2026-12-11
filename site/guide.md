@@ -24,8 +24,8 @@ the masks under your own sign-in so that you can continue where you left off!
    - **spatial_data**: then an **experiment** and a **region**, and tick the
      **images to open**: DAPI, GFAP, PolyT and so on. A name ending in
      `.decon` is the deconvolved version. Each one ticked opens as its own
-     layer, and each z-plane of these is many gigabytes, so tick only the
-     ones you need.
+     layer, in the colour map picked beside it, and each z-plane of these is
+     many gigabytes, so tick only the ones you need.
 
    The page remembers your last choice.
 2. Pick the **masks to start from**: empty, or any saved masks file for that
@@ -34,8 +34,10 @@ the masks under your own sign-in so that you can continue where you left off!
    updates by itself so you don't need to constantly refresh.
 4. Click **Open desktop** once it pops up. It opens in a new tab with napari showing a
    layer for each image, named after it (for example **DAPI_raw** or
-   **mosaic_GFAP**), and **masks** (what you paint). The first image is grey,
-   any others are coloured on top of it; hide one with its eye icon.
+   **mosaic_GFAP**), and **masks** (what you paint). Each image has the colour
+   map you picked; on auto the first is grey and any others are coloured on
+   top of it. Hide one with its eye icon, or change its colour map in napari's
+   layer controls.
 
 ## Actually doing segmentations
 

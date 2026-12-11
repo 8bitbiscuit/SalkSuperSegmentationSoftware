@@ -320,9 +320,10 @@ spatial_data/
   then which of the region's images to open. Each kind of image is a
   *stack*, its z-planes named `<name>_z<number>.tif`: `mosaic_DAPI_z3.tif`
   belongs to `mosaic_DAPI`, `mosaic_DAPI_z3.decon.tif` to `mosaic_DAPI.decon`.
-  Each stack picked opens as a napari layer of its own: the first in grey,
-  the others in colour on top. They must all be the same size, since one
-  masks layer covers them.
+  Each stack picked opens as a napari layer of its own, in the napari colour
+  map picked beside it (`COLORMAPS` in `worker/src/sources.ts`), or on auto
+  the first in grey and the others in colour on top. They must all be the
+  same size, since one masks layer covers them.
 
 Saved masks go to the region's (or field of view's) `masks/` folder, named
 `<user>_<YYYYmmddTHHMMSS>_masks.tif.gz`. Only files named that way appear in

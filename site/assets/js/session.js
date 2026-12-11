@@ -32,6 +32,7 @@
   const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
   const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const recallList = (key) => { try { const v = JSON.parse(recall(key)); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const recallMap = (key) => { try { const v = JSON.parse(recall(key)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 
   async function api(path, options = {}) {
     let res;
@@ -121,7 +122,7 @@
       <fieldset id="stacks-box" hidden>
         <legend>Images to open</legend>
         <div id="stacks"></div>
-        <p class="hint">Each opens as a layer of its own. Every z-plane is read whole when you reach it, so more and bigger images load more slowly.</p>
+        <p class="hint">Each opens as a layer of its own, in the colour map beside it (auto: the first grey, the others in colour on top). Every z-plane is read whole when you reach it, so more and bigger images load more slowly.</p>
       </fieldset>
       <div id="resume-box" hidden>
         <label for="resume">Masks to start from</label>
@@ -131,7 +132,7 @@
       <p class="notice bad" id="form-error" hidden></p>
       <div class="actions"><button id="start" disabled>Start session</button></div>`;
     root.querySelector('#start').onclick = () =>
-      startSession(chosen.region, chosen.pick ? picked() : [], root.querySelector('#resume').value);
+      startSession(chosen.region, chosen.pick ? picked() : [], chosen.pick ? pickedColormaps() : {}, root.querySelector('#resume').value);
     openLevel(0, '', recallList('picks'));
   }
 
@@ -162,7 +163,7 @@
     if (step.region) {
       chosen = step;
       remember('picks', JSON.stringify([...box.querySelectorAll('select')].map((s) => s.selectedOptions[0].text)));
-      if (step.pick) showStacks(step.stacks);
+      if (step.pick) showStacks(step.stacks, step.colormaps || []);
       updateStart();
       return loadMasks(step.region);
     }
@@ -181,20 +182,37 @@
     next(wanted);   // carry on down to the folder used last time
   }
 
-  /** A region's image stacks to tick, the ones picked last time already ticked (else the first raw one). */
-  function showStacks(stacks) {
+  /**
+   * A region's image stacks to tick, each with a napari colour map. What was
+   * picked last time comes back: the ticks (else the first raw stack) and
+   * each stack's colour map (else auto).
+   */
+  function showStacks(stacks, colormaps) {
     const last = recallList('stacks');
     const raw = stacks.find((s) => !s.name.includes('.')) || stacks[0];   // mosaic_DAPI, not mosaic_DAPI.decon
     const on = stacks.some((s) => last.includes(s.name)) ? last : [raw.name];
+    const maps = recallMap('colormaps');
     root.querySelector('#stacks').innerHTML = stacks.map((s) => `
-      <label class="check"><input type="checkbox" value="${esc(s.name)}"${on.includes(s.name) ? ' checked' : ''}>
-        <span>${esc(s.name)} <span class="muted">· ${planes(s.planes)} · ${size(s.bytes)}</span></span></label>`).join('');
+      <div class="stack">
+        <label class="check"><input type="checkbox" value="${esc(s.name)}"${on.includes(s.name) ? ' checked' : ''}>
+          <span>${esc(s.name)} <span class="muted">· ${planes(s.planes)} · ${size(s.bytes)}</span></span></label>
+        <select aria-label="Colour map for ${esc(s.name)}"><option value="">auto</option>
+          ${colormaps.map((c) => `<option${c === maps[s.name] ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      </div>`).join('');
     const box = root.querySelector('#stacks-box');
     box.hidden = false;
-    box.onchange = () => { remember('stacks', JSON.stringify(picked())); updateStart(); };
+    box.onchange = () => {
+      remember('stacks', JSON.stringify(picked()));
+      remember('colormaps', JSON.stringify({ ...recallMap('colormaps'), ...Object.fromEntries(stackRows().map((r) => [r.name, r.colormap])) }));
+      updateStart();
+    };
   }
 
-  const picked = () => [...root.querySelectorAll('#stacks input:checked')].map((i) => i.value);
+  const stackRows = () => [...root.querySelectorAll('#stacks .stack')].map((row) => ({
+    name: row.querySelector('input').value, on: row.querySelector('input').checked, colormap: row.querySelector('select').value,
+  }));
+  const picked = () => stackRows().filter((r) => r.on).map((r) => r.name);
+  const pickedColormaps = () => Object.fromEntries(stackRows().filter((r) => r.on).map((r) => [r.name, r.colormap]));
 
   function updateStart() {
     root.querySelector('#start').disabled = starting || !chosen || (chosen.pick && !picked().length);
@@ -230,7 +248,7 @@
     }
   }
 
-  async function startSession(regionId, stacks, resumeKey) {
+  async function startSession(regionId, stacks, colormaps, resumeKey) {
     const button = root.querySelector('#start');
     starting = true;
     button.disabled = true;
@@ -238,7 +256,7 @@
     try {
       await api('/api/session', {
         method: 'POST',
-        body: JSON.stringify({ region: regionId, stacks, resume_key: resumeKey || null }),
+        body: JSON.stringify({ region: regionId, stacks, colormaps, resume_key: resumeKey || null }),
       });
       view = null;
       refresh();   // the session view replaces the button
