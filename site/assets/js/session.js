@@ -122,7 +122,7 @@
       <fieldset id="stacks-box" hidden>
         <legend>Images to open</legend>
         <div id="stacks"></div>
-        <p class="hint">Each opens as a layer of its own, in the colour map beside it (auto: the first grey, the others in colour on top). Every z-plane is read whole when you reach it, so more and bigger images load more slowly.</p>
+        <p class="hint">Each opens as a layer of its own, in the colour map beside it. Every z-plane is read whole when you reach it, so more and bigger images load more slowly.</p>
       </fieldset>
       <div id="resume-box" hidden>
         <label for="resume">Masks to start from</label>
@@ -185,20 +185,23 @@
   /**
    * A region's image stacks to tick, each with a napari colour map. What was
    * picked last time comes back: the ticks (else the first raw stack) and
-   * each stack's colour map (else auto).
+   * each stack's colour map (else the list's next, so each starts different).
    */
   function showStacks(stacks, colormaps) {
     const last = recallList('stacks');
     const raw = stacks.find((s) => !s.name.includes('.')) || stacks[0];   // mosaic_DAPI, not mosaic_DAPI.decon
     const on = stacks.some((s) => last.includes(s.name)) ? last : [raw.name];
     const maps = recallMap('colormaps');
-    root.querySelector('#stacks').innerHTML = stacks.map((s) => `
+    root.querySelector('#stacks').innerHTML = stacks.map((s, i) => {
+      const map = colormaps.includes(maps[s.name]) ? maps[s.name] : colormaps[i % colormaps.length];
+      return `
       <div class="stack">
         <label class="check"><input type="checkbox" value="${esc(s.name)}"${on.includes(s.name) ? ' checked' : ''}>
           <span>${esc(s.name)} <span class="muted">· ${planes(s.planes)} · ${size(s.bytes)}</span></span></label>
-        <select aria-label="Colour map for ${esc(s.name)}"><option value="">auto</option>
-          ${colormaps.map((c) => `<option${c === maps[s.name] ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
-      </div>`).join('');
+        <select aria-label="Colour map for ${esc(s.name)}">
+          ${colormaps.map((c) => `<option${c === map ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      </div>`;
+    }).join('');
     const box = root.querySelector('#stacks-box');
     box.hidden = false;
     box.onchange = () => {

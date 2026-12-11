@@ -61,12 +61,9 @@ export interface Region {
   colormaps?: string[];   // with pick: the colour maps the page offers for each
 }
 
-// napari 0.9.1's own colour maps (napari.utils.colormaps.AVAILABLE_COLORMAPS, less "nan").
-export const COLORMAPS = [
-  'blue', 'bop blue', 'bop orange', 'bop purple', 'cyan', 'fire', 'gist_earth', 'gray', 'gray_r', 'green',
-  'HiLo', 'hsv', 'I Blue', 'I Bordeaux', 'I Forest', 'I Orange', 'I Purple', 'ice', 'inferno', 'magenta',
-  'magma', 'PiYG', 'plasma', 'red', 'turbo', 'twilight', 'twilight_shifted', 'viridis', 'yellow',
-];
+// The napari colour maps the page offers, by the lab's choice; any of napari's
+// own (napari.utils.colormaps.AVAILABLE_COLORMAPS) would work on the desktop.
+export const COLORMAPS = ['bop orange', 'bop purple', 'green', 'red'];
 
 /** One step of the picker: a choice of folders to go on with, or a region that opens. */
 export type Step = { label: string; folders: { name: string; path: string }[] } | Region;

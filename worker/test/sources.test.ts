@@ -130,7 +130,8 @@ test('only a region opens, and a spatial_data region opens what was picked from 
 test('each opened stack carries its colour map to the desktop', async () => {
   const region = await openable(env, cloud, REGION);
   const open = ['mosaic_DAPI', 'mosaic_GFAP'];
-  assert.equal(chosenColormaps(region, open, { mosaic_DAPI: 'I Blue', mosaic_GFAP: 'green', mosaic_PolyT: 'red' }), 'I+Blue:green');
+  assert.equal(chosenColormaps(region, open, { mosaic_DAPI: 'bop orange', mosaic_GFAP: 'green', mosaic_PolyT: 'red' }), 'bop+orange:green');
+  assert.throws(() => chosenColormaps(region, open, { mosaic_DAPI: 'gray' }), { status: 400 });   // napari has it, the page doesn't offer it
   assert.equal(chosenColormaps(region, open, { mosaic_GFAP: '' }), ':');   // auto: the desktop's grey, then colours
   assert.equal(chosenColormaps(region, open, undefined), ':');             // a page from before colour maps
   assert.throws(() => chosenColormaps(region, open, { mosaic_DAPI: 'gray;reboot' }), { status: 400, message: /no colour map called gray;reboot/ });
