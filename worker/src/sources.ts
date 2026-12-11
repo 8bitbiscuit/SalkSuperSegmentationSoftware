@@ -58,7 +58,15 @@ export interface Region {
   images: string;   // the region's subfolder holding the images; '' when they sit in it
   stacks: Stack[];
   pick: boolean;    // the annotator picks which stacks open; otherwise all of them do
+  colormaps?: string[];   // with pick: the colour maps the page offers for each
 }
+
+// napari 0.9.1's own colour maps (napari.utils.colormaps.AVAILABLE_COLORMAPS, less "nan").
+export const COLORMAPS = [
+  'blue', 'bop blue', 'bop orange', 'bop purple', 'cyan', 'fire', 'gist_earth', 'gray', 'gray_r', 'green',
+  'HiLo', 'hsv', 'I Blue', 'I Bordeaux', 'I Forest', 'I Orange', 'I Purple', 'ice', 'inferno', 'magenta',
+  'magma', 'PiYG', 'plasma', 'red', 'turbo', 'twilight', 'twilight_shifted', 'viridis', 'yellow',
+];
 
 /** One step of the picker: a choice of folders to go on with, or a region that opens. */
 export type Step = { label: string; folders: { name: string; path: string }[] } | Region;
@@ -93,7 +101,7 @@ export async function browse(env: Env, cloud: Cloud, path: string): Promise<Step
   if (!region) return choose('Region', (await cloud.listFolder(path)).folders);
   const found = stacks((await cloud.listFolder(`${path}/images`)).files);
   if (!found.length) throw new HttpError(404, `There are no z-plane images (…_z<number>.tif) in ${where(`${path}/images`)}.`);
-  return { region: path, images: 'images', stacks: found, pick: true };
+  return { region: path, images: 'images', stacks: found, pick: true, colormaps: COLORMAPS };
 }
 
 /** The region at `path`, checked in the bucket as the user. */
@@ -120,4 +128,18 @@ export function chosenStacks(region: Region, picked: unknown): string[] {
     throw new HttpError(400, `Together those are ${(bytes / 1e9).toFixed(1)} GB a z-plane, more than a desktop's ${MAX_PLANE_BYTES / 1e9} GB. Untick some.`);
   }
   return open.map((s) => s.name);
+}
+
+/**
+ * The colour map picked for each opened stack, ':'-separated for the desktop,
+ * '+' for a space (user data has none). '' leaves one to the desktop: grey
+ * for the first layer, colours after.
+ */
+export function chosenColormaps(region: Region, stacks: string[], picked: unknown): string {
+  const maps = region.pick && picked && typeof picked === 'object' ? picked as Record<string, unknown> : {};
+  return stacks.map((s) => {
+    const map = maps[s] ?? '';
+    if (map !== '' && !COLORMAPS.includes(map as string)) throw new HttpError(400, `napari has no colour map called ${String(map)}.`);
+    return (map as string).replaceAll(' ', '+');
+  }).join(':');
 }
