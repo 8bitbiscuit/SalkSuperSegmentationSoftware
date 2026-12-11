@@ -35,9 +35,8 @@ the masks under your own sign-in so that you can continue where you left off!
 4. Click **Open desktop** once it pops up. It opens in a new tab with napari showing a
    layer for each image, named after it (for example **DAPI_raw** or
    **mosaic_GFAP**), and **masks** (what you paint). Each image has the colour
-   map you picked; on auto the first is grey and any others are coloured on
-   top of it. Hide one with its eye icon, or change its colour map in napari's
-   layer controls.
+   map you picked, the others shown on top of the first. Hide one with its
+   eye icon, or change its colour map in napari's layer controls.
 
 ## Actually doing segmentations
 
